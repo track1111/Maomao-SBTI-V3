@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🐱 猫格测试 SBTI - V8 稀缺版</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); min-height: 100vh; color: #eee; padding: 20px; }
+    .container { max-width: 700px; margin: 0 auto; }
+    header { text-align: center; padding: 40px 0; }
+    h1 { font-size: 2.5em; margin-bottom: 10px; }
+    .subtitle { color: #888; font-size: 1.1em; }
+    .progress { background: #333; height: 6px; border-radius: 3px; margin-bottom: 30px; overflow: hidden; }
+    .progress-bar { background: linear-gradient(90deg, #ff6b6b, #feca57); height: 100%; transition: width 0.3s ease; width: 0%; }
+    .question-card { background: rgba(255,255,255,0.05); border-radius: 16px; padding: 30px; margin-bottom: 20px; display: none; }
+    .question-card.active { display: block; }
+    .question-num { color: #feca57; font-size: 0.9em; margin-bottom: 10px; }
+    .question-text { font-size: 1.3em; margin-bottom: 25px; line-height: 1.6; }
+    .options { display: flex; flex-direction: column; gap: 12px; }
+    .option-btn { background: rgba(255,255,255,0.08); border: 2px solid transparent; border-radius: 12px; padding: 15px 18px; cursor: pointer; transition: all 0.2s; font-size: 1em; }
+    .option-btn:hover { background: rgba(255,255,255,0.15); border-color: #feca57; }
+    .result-card { display: none; text-align: center; padding: 40px; }
+    .result-card.active { display: block; }
+    .result-type { font-size: 4em; margin: 20px 0; background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .result-name { font-size: 2em; margin-bottom: 10px; }
+    .result-desc { background: rgba(255,255,255,0.08); border-radius: 12px; padding: 25px; margin: 20px 0; text-align: left; line-height: 1.8; }
+    .result-features { background: rgba(255,255,255,0.05); border-radius: 12px; padding: 20px; margin-top: 15px; text-align: left; }
+    .result-features h4 { color: #feca57; margin-bottom: 12px; font-size: 1em; }
+    .feature-list { list-style: none; }
+    .feature-list li { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.95em; }
+    .feature-list li:last-child { border-bottom: none; }
+    .feature-list li::before { content: "• "; color: #feca57; }
+    .dimension-result { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0; }
+    .dim { background: rgba(255,255,255,0.08); border-radius: 8px; padding: 15px 10px; font-size: 0.9em; }
+    .dim-label { color: #888; font-size: 0.8em; }
+    .dim-value { font-size: 1.4em; font-weight: bold; color: #feca57; }
+    .rarity-tag { display: inline-block; padding: 5px 15px; border-radius: 20px; font-size: 0.9em; font-weight: bold; margin-top: 10px; }
+    .rarity-SSS { background: linear-gradient(90deg, #ffd700, #ff8c00); color: #000; }
+    .rarity-SS { background: linear-gradient(90deg, #c0c0c0, #808080); color: #fff; }
+    .rarity-S { background: linear-gradient(90deg, #c0c0c0, #a0a0a0); color: #fff; }
+    .rarity-A { background: #4a90d9; color: #fff; }
+    .rarity-B { background: #6b6b6b; color: #fff; }
+    .btn { background: linear-gradient(90deg, #ff6b6b, #feca57); border: none; color: #1a1a2e; padding: 15px 40px; border-radius: 30px; font-size: 1.1em; font-weight: bold; cursor: pointer; margin-top: 20px; }
+    .btn:hover { transform: scale(1.05); }
+    .btn-group { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; }
+    .intro-card { text-align: center; padding: 50px 20px; }
+    .intro-card h2 { margin: 20px 0; }
+    .intro-card p { color: #aaa; line-height: 1.8; margin-bottom: 30px; }
+    .version-tag { background: #feca57; color: #1a1a2e; padding: 5px 15px; border-radius: 20px; font-size: 0.8em; font-weight: bold; display: inline-block; margin-top: 10px; }
+    @media (max-width: 500px) { .dimension-result { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🐱 猫格测试</h1>
+      <p class="subtitle">SBTI - V8 稀缺版</p>
+      <span class="version-tag">V8.0</span>
+    </header>
+    <div class="progress"><div class="progress-bar"></div></div>
+    <div class="question-card active" id="intro">
+      <div class="intro-card">
+        <h2>你是什么类型的猫？</h2>
+        <p>200题库随机抽取15题<br>每套题目不重复，要答完3次才会重复</p>
+        <p style="color:#666;font-size:0.9em">根据你家猫的真实行为选择最接近的答案</p>
+        <button class="btn" onclick="startTest()">开始测试 →</button>
+      </div>
+    </div>
+    <script>
+    var allQuestions = [{"dim":"E","q":"家里来客人时，你的猫通常：","a":"冲出去求撸，疯狂蹭腿","b":"远远观察但保持好奇","c":"躲起来偷偷观察","d":"完全躲起来不见人"},{"dim":"E","q":"带猫出门（用猫包或牵引绳）：","a":"明显兴奋，想往外钻","b":"有点好奇但不害怕","c":"紧张发抖，想缩回去","d":"极度抗拒，全身僵硬"},{"dim":"E","q":"看到窗外有人经过：","a":"大声嚎叫，试图引起注意","b":"盯着看，偶尔发声","c":"瞥一眼然后继续睡觉","d":"完全无视"},{"dim":"E","q":"和其他猫/狗相处：","a":"主动社交，敢于接近","b":"慢慢接近试探","c":"保持距离甚至哈气","d":"立刻躲起来"},{"dim":"E","q":"你回家时猫的反应：","a":"激动迎接，喵喵叫不停","b":"走过来迎接但较平静","c":"抬个头看你一眼","d":"完全没反应"},{"dim":"E","q":"遇到新环境（如新家）：","a":"立刻探索每个角落","b":"小心探索但较积极","c":"先躲起来观察","d":"缩成一团不敢动"},{"dim":"E","q":"你吃东西时猫的反应：","a":"围着转，强行索食","b":"静静看着等待","c":"淡定路过或不感兴趣","d":"完全不在意"},{"dim":"E","q":"出门时猫的表现：","a":"想趁机溜出去","b":"守在门口目送","c":"只要你在就安心","d":"完全不在意"},{"dim":"E","q":"看到其他猫经过窗口：","a":"激动嚎叫，非常兴奋","b":"认真观察","c":"瞥一眼继续睡","d":"完全无视"},{"dim":"E","q":"新猫来家里：","a":"主动接近嗅闻","b":"慢慢试探靠近","c":"高度警惕保持距离","d":"躲起来不出来"},{"dim":"E","q":"你打电话时：","a":"凑过来要关注，捣乱","b":"在旁边看着","c":"自顾自玩","d":"完全不管"},{"dim":"E","q":"家里举行聚会：","a":"成为社交中心，求所有人撸","b":"偶尔出来看看","c":"躲得远远的","d":"藏在房间不出来"},{"dim":"E","q":"遇到快递员：","a":"大声示威，想冲出去","b":"好奇查看","c":"警惕但不动","d":"秒躲起来"},{"dim":"E","q":"在陌生地方：","a":"四处探索充满好奇","b":"慢慢探索","c":"缩成一团","d":"完全不敢动"},{"dim":"E","q":"看到新来的猫爬架：","a":"立即跳上去占领","b":"观察后上去玩","c":"观察很久才敢玩","d":"完全不敢靠近"},{"dim":"E","q":"对你说话的回应：","a":"喵喵回应，还会对话","b":"用尾巴回应","c":"抬眼看一下","d":"完全不理"},{"dim":"E","q":"带你出门（你在前面走）：","a":"跟着你走，像遛狗","b":"在门口看看","c":"待在家里","d":"躲起来"},{"dim":"E","q":"有新人来家里：","a":"主动检查新人","b":"好奇观望","c":"不关心","d":"躲起来"},{"dim":"E","q":"别的猫吃它食物：","a":"当场阻止，非常激动","b":"不满地发声","c":"默默接受","d":"躲到一边"},{"dim":"E","q":"你做饭时：","a":"全程在厨房陪","b":"偶尔来看看","c":"在客厅等","d":"不关心"},{"dim":"E","q":"你玩手机时：","a":"来抢手机要关注","b":"在旁边看着","c":"睡觉","d":"完全不管"},{"dim":"E","q":"遇到认识的猫：","a":"热情打招呼","b":"正常打招呼","c":"装不认识","d":"躲起来"},{"dim":"E","q":"天气好时：","a":"闹着要出去晒太阳","b":"愿意出去","c":"在阴凉处待","d":"只想在室内"},{"dim":"E","q":"听到门铃声：","a":"激动冲到门口","b":"去看看情况","c":"警惕但不动","d":"躲起来"},{"dim":"E","q":"你去洗手间：","a":"要跟着进去","b":"在门口等","c":"不理会","d":"完全不管"},{"dim":"E","q":"看到蝴蝶/飞虫：","a":"疯狂追逐","b":"追着玩","c":"看一眼继续睡","d":"没兴趣"},{"dim":"E","q":"你不在家时：","a":"会烦躁不安","b":"有点想","c":"会很平静","d":"完全没关系"},{"dim":"E","q":"有新家具：","a":"立即占领","b":"很快接受","c":"先闻闻观察","d":"很抗拒"},{"dim":"E","q":"碰到它的朋友：","a":"很兴奋","b":"正常相处","c":"爱答不理","d":"躲起来"},{"dim":"E","q":"你看书时：","a":"要躺在书上","b":"在旁边陪着","c":"在旁边睡","d":"各做各的"},{"dim":"E","q":"去宠物店：","a":"超级兴奋","b":"比较好奇","c":"很紧张","d":"非常抗拒"},{"dim":"E","q":"看见小鸟：","a":"超级激动","b":"想抓","c":"没兴趣","d":"完全无视"},{"dim":"E","q":"给你踩奶：","a":"边踩边看你的反应","b":"专注踩","c":"偶尔踩","d":"从不踩"},{"dim":"E","q":"听到你的脚步：","a":"门口等","b":"抬头看","c":"躺着不动","d":"完全没反应"},{"dim":"E","q":"带你上床：","a":"一定要一起","b":"有时一起","c":"不太愿意","d":"坚决不要"},{"dim":"E","q":"遇到陌生人抱：","a":"让抱还会蹭","b":"勉强让抱","c":"挣脱","d":"非常抗拒"},{"dim":"E","q":"喝你杯子里的水：","a":"正大光明喝","b":"偷偷喝","c":"偶尔想喝","d":"从不喝"},{"dim":"E","q":"你在做饭：","a":"一直守着","b":"偶尔来看看","c":"不关心","d":"完全不管"},{"dim":"E","q":"看到猫包/牵引绳：","a":"知道要去玩，很兴奋","b":"有点好奇","c":"知道要去医院","d":"非常抗拒"},{"dim":"E","q":"你生病时：","a":"全程陪身边","b":"偶尔来看看","c":"继续玩","d":"完全不管"},{"dim":"E","q":"听到奇怪动静：","a":"要去查看","b":"好奇看看","c":"装没听到","d":"躲起来"},{"dim":"E","q":"有新玩具：","a":"立即玩不停","b":"很快接受","c":"兴趣不大","d":"完全不要"},{"dim":"E","q":"你在吃饭：","a":"要坐在旁边","b":"在旁边看着","c":"躺远处","d":"完全不管"},{"dim":"E","q":"看见你化妆：","a":"好奇看","b":"偶尔看看","c":"不关心","d":"完全无视"},{"dim":"E","q":"有新衣服：","a":"要蹭新衣服","b":"好奇闻闻","c":"不感兴趣","d":"完全无视"},{"dim":"E","q":"你哭时：","a":"来安慰你","b":"来看看","c":"困惑看着","d":"完全不管"},{"dim":"E","q":"你在锻炼：","a":"来捣乱","b":"好奇看着","c":"看着","d":"完全不管"},{"dim":"E","q":"有新零食：","a":"超级激动","b":"比较感兴趣","c":"谨慎尝试","d":"不敢吃"},{"dim":"E","q":"看到电视里动物：","a":"跟着叫互动","b":"认真看","c":"不关心","d":"完全无视"},{"dim":"E","q":"你用电脑时：","a":"要键盘上捣乱","b":"旁边看着","c":"旁边睡觉","d":"完全不管"},{"dim":"S","q":"你换新手机：","a":"研究各种功能","b":"好奇看看","c":"直接用","d":"完全不在意"},{"dim":"S","q":"桌上出现新物品：","a":"立刻扑上去研究","b":"好奇但慢慢接近","c":"好奇但不敢靠近","d":"完全没反应"},{"dim":"S","q":"听到意外声音（如异响）：","a":"立刻进入警戒状态","b":"仔细听","c":"发呆或继续干饭","d":"完全没反应"},{"dim":"S","q":"看到窗外的小鸟/虫子：","a":"极度兴奋，疯狂抓窗","b":"想抓但较平静","c":"看两眼兴趣全无","d":"完全无视"},{"dim":"S","q":"你拿出新玩具：","a":"立刻扑上来玩","b":"很快接受","c":"爱答不理","d":"完全不要"},{"dim":"S","q":"家里布局变化（如搬家具）：","a":"立刻发现并检查","b":"注意到但接受快","c":"完全没感觉","d":"完全无视"},{"dim":"S","q":"发现食物/零食：","a":"立刻冲过去","b":"较快反应","c":"等会再吃也行","d":"完全不在意"},{"dim":"S","q":"听到塑料袋声：","a":"超级激动要吃的","b":"知道有食物","c":"毫无反应","d":"完全不怕"},{"dim":"S","q":"遇到前所未见的事物：","a":"充满好奇直接试探","b":"小心试探","c":"保持警惕后退","d":"完全不管"},{"dim":"S","q":"看到新开的花：","a":"闻来闻去研究","b":"好奇看看","c":"不关心","d":"完全无视"},{"dim":"S","q":"电器的新声音：","a":"过来查看","b":"看看但较快接受","c":"继续睡觉","d":"完全不管"},{"dim":"S","q":"地板上多了东西：","a":"必须检查","b":"注意但平静","c":"跨过去","d":"完全无视"},{"dim":"S","q":"新买的猫窝：","a":"立即躺","b":"试探后很快接受","c":"试探后躺","d":"完全不要"},{"dim":"S","q":"遇到不认识的物体：","a":"用爪子试探","b":"小心试探","c":"远距离观察","d":"完全不管"},{"dim":"S","q":"食物换成新品牌：","a":"立刻发现并拒绝","b":"发现但接受","c":"照吃不误","d":"完全没发现"},{"dim":"S","q":"环境里新气味：","a":"到处嗅非常敏感","b":"会嗅","c":"忽略","d":"完全不在意"},{"dim":"S","q":"看到镜子里自己：","a":"炸毛或互动","b":"好奇看看","c":"无视","d":"完全没发现"},{"dim":"S","q":"新猫砂：","a":"立刻发现不用","b":"发现但接受","c":"正常用","d":"完全没发现"},{"dim":"S","q":"家里多了一盆植物：","a":"仔细检查","b":"好奇看看","c":"不感兴趣","d":"完全无视"},{"dim":"S","q":"新买的垫子：","a":"必须躺上去","b":"较快接受","c":"继续用旧的","d":"完全不要"},{"dim":"S","q":"看到新包装：","a":"研究包装怎么开","b":"好奇看看","c":"不关心","d":"完全无视"},{"dim":"S","q":"你换香水：","a":"一直闻","b":"闻一下","c":"没反应","d":"完全不在意"},{"dim":"S","q":"新窗帘：","a":"抓来抓去","b":"好奇看看","c":"不关心","d":"完全无视"},{"dim":"S","q":"家电运转新声音：","a":"警惕查看","b":"注意但接受","c":"习惯","d":"完全没发现"},{"dim":"S","q":"新碗：","a":"必须用新的","b":"较快接受","c":"无所谓","d":"完全没发现"},{"dim":"S","q":"看到新颜色：","a":"注意并接近","b":"会注意到","c":"没反应","d":"完全不在意"},{"dim":"S","q":"遇到新零食包装：","a":"研究怎么开","b":"好奇","c":"等你开","d":"完全不管"},{"dim":"S","q":"家里摆设变了：","a":"巡逻检查","b":"注意到","c":"没发现","d":"完全无视"},{"dim":"S","q":"新电视画面：","a":"认真看","b":"偶尔看","c":"睡觉","d":"完全不看"},{"dim":"S","q":"新家具材料：","a":"抓一抓","b":"好奇闻闻","c":"不感兴趣","d":"完全不管"},{"dim":"S","q":"陌生环境气味：","a":"标记自己的气味","b":"会嗅","c":"忽略","d":"完全不在意"},{"dim":"S","q":"新猫爬架：","a":"每层检查","b":"较快接受","c":"用熟悉的","d":"完全不要"},{"dim":"S","q":"改变喂食地点：","a":"发现并困惑","b":"发现但接受","c":"跟着去","d":"完全没发现"},{"dim":"S","q":"新床单：","a":"先抓一抓","b":"好奇闻闻","c":"直接躺","d":"完全不管"},{"dim":"S","q":"新椅子：","a":"立刻占领","b":"较快接受","c":"观望","d":"完全不要"},{"dim":"S","q":"新袋子：","a":"要进去","b":"好奇","c":"不感兴趣","d":"完全无视"},{"dim":"S","q":"空调新声音：","a":"查看","b":"注意","c":"忽略","d":"完全没听到"},{"dim":"S","q":"新电视遥控：","a":"按来按去研究","b":"好奇看看","c":"不关心","d":"完全不管"},{"dim":"S","q":"新窗帘杆：","a":"想爬","b":"好奇","c":"不感兴趣","d":"完全无视"},{"dim":"S","q":"新水碗：","a":"必须喝新的","b":"会喝","c":"那个都行","d":"完全不在意"},{"dim":"S","q":"看到新鞋子：","a":"闻+抓","b":"好奇闻闻","c":"无视","d":"完全不管"},{"dim":"S","q":"新地毯：","a":"先试探","b":"较快接受","c":"直接躺","d":"完全不要"},{"dim":"S","q":"新纸箱：","a":"立刻进","b":"很快接受","c":"选旧的","d":"完全不要"},{"dim":"S","q":"新门垫：","a":"检查","b":"闻闻","c":"踩过","d":"完全无视"},{"dim":"S","q":"新沙发套：","a":"仔细闻","b":"好奇","c":"躺下就睡","d":"完全不管"},{"dim":"S","q":"新空气清新剂：","a":"嗅半天","b":"会嗅","c":"没感觉","d":"完全没发现"},{"dim":"S","q":"新墙纸：","a":"抓一抓","b":"好奇","c":"不关心","d":"完全不管"},{"dim":"S","q":"邻居新装修声：","a":"盯着墙","b":"会注意","c":"忽略","d":"完全没听到"},{"dim":"S","q":"你换新车：","a":"仔细检查","b":"好奇看看","c":"躺着","d":"完全不在意"},{"dim":"S","q":"新家具入场：","a":"巡逻一圈","b":"注意到","c":"继续睡","d":"完全没发现"},{"dim":"T","q":"猫犯错被抓现行时：","a":"梗着脖子完全不服","b":"有点不服","c":"秒变小可怜","d":"完全没意识到"},{"dim":"T","q":"你吃独食时猫的做法：","a":"直接上手抢","b":"围着转","c":"喵喵道德绑架","d":"完全不在意"},{"dim":"T","q":"猫与其他猫打架：","a":"分析形势再决定打不打","b":"想打但犹豫","c":"先凶了再说","d":"立刻躲起来"},{"dim":"T","q":"面对新食物：","a":"先尝一口再决定","b":"小心尝试","c":"闻很久才吃","d":"完全不敢吃"},{"dim":"T","q":"肚子饿时表现：","a":"直接了当要吃的","b":"比较直接","c":"哼唧撒喵求救","d":"一直忍"},{"dim":"T","q":"被教训时：","a":"梗着脖子顶嘴","b":"有点不满","c":"装委屈","d":"完全无所谓"},{"dim":"T","q":"遇到挑衅：","a":"直接上","b":"想上但犹豫","c":"先观察","d":"立刻躲起来"},{"dim":"T","q":"抢东西输掉：","a":"再想办法抢","b":"不太甘心","c":"放弃","d":"完全没关系"},{"dim":"T","q":"被阻止做想做的事：","a":"强烈反抗","b":"有点不满","c":"接受","d":"完全放弃"},{"dim":"T","q":"遇到比自己大的猫：","a":"评估实力再决定","b":"有点犹豫","c":"直接凶","d":"立刻躲起来"},{"dim":"T","q":"被逼做不愿的事：","a":"强烈表达不满","b":"不满","c":"默默忍受","d":"完全接受"},{"dim":"T","q":"面对选择：","a":"快速决定","b":"较快决定","c":"犹豫不决","d":"完全随便"},{"dim":"T","q":"遇到困难：","a":"想办法解决","b":"会尝试","c":"求助","d":"完全放弃"},{"dim":"T","q":"做事优先级：","a":"按计划来","b":"有计划","c":"看心情","d":"完全随机"},{"dim":"T","q":"被误解：","a":"要解释","b":"想解释","c":"算了","d":"完全无所谓"},{"dim":"T","q":"冲突中：","a":"据理力争","b":"会争","c":"退让","d":"完全躲起来"},{"dim":"T","q":"面对新规则：","a":"质疑","b":"不太服","c":"遵守","d":"完全接受"},{"dim":"T","q":"有矛盾：","a":"说清楚","b":"想说","c":"生闷气","d":"完全不管"},{"dim":"T","q":"被比较：","a":"要面子","b":"有点在意","c":"无所谓","d":"完全不在乎"},{"dim":"T","q":"遇到挫折：","a":"再尝试","b":"会尝试","c":"放弃","d":"彻底放弃"},{"dim":"T","q":"有自己的想法：","a":"坚持","b":"会坚持","c":"听你的","d":"完全服从"},{"dim":"T","q":"领地被侵：","a":"主动守护","b":"会守护","c":"看你处理","d":"完全不管"},{"dim":"T","q":"做错事：","a":"找借口","b":"会辩解","c":"装无辜","d":"完全无所谓"},{"dim":"T","q":"你阻止它：","a":"讲道理","b":"会说","c":"耍赖","d":"完全放弃"},{"dim":"T","q":"犯错后：","a":"梗着脖子","b":"有点不服","c":"蹭腿求饶","d":"完全无所谓"},{"dim":"F","q":"你心情不好时猫的表现：","a":"安静陪在身边","b":"过来看看","c":"自顾自玩","d":"完全不管"},{"dim":"F","q":"你生病/不舒服时：","a":"变得特别粘人","b":"比较关心","c":"和平常一样","d":"完全不在意"},{"dim":"F","q":"你哭泣时猫的反应：","a":"来安慰你","b":"来看看","c":"困惑看着","d":"完全没注意到"},{"dim":"F","q":"你加班时：","a":"陪在旁边","b":"偶尔来看看","c":"自己去玩","d":"完全不管"},{"dim":"F","q":"分离后重逢：","a":"超级激动","b":"比较激动","c":"正常迎接","d":"很平静"},{"dim":"F","q":"你回家晚时：","a":"等你很久","b":"有点等","c":"没所谓","d":"完全不在意"},{"dim":"F","q":"你出差回来：","a":"非常粘你","b":"比较粘","c":"和平常一样","d":"完全没区别"},{"dim":"F","q":"你换衣服出门：","a":"依依不舍","b":"有点不舍","c":"继续睡觉","d":"完全不在意"},{"dim":"F","q":"你哭时来安慰：","a":"舔眼泪","b":"陪着","c":"叫声回应","d":"完全不管"},{"dim":"F","q":"你睡觉时：","a":"守在你身边","b":"在旁边","c":"各睡各的","d":"离很远"},{"dim":"F","q":"你起床时：","a":"来迎接","b":"抬个头","c":"看一眼","d":"继续睡"},{"dim":"F","q":"你吃饭时：","a":"想和你一起","b":"想等着","c":"等自己的","d":"完全不等"},{"dim":"F","q":"你打电话：","a":"要安静听","b":"较安静","c":"继续闹","d":"完全不管"},{"dim":"F","q":"你累时：","a":"不吵你","b":"比较安静","c":"继续闹","d":"更闹"},{"dim":"F","q":"你生病喂药：","a":"勉强吃","b":"有点抗拒","c":"吐出来","d":"非常抗拒"},{"dim":"F","q":"你心情好时：","a":"更粘你","b":"会粘","c":"差不多","d":"没区别"},{"dim":"F","q":"家庭地位：","a":"非常在乎","b":"有点在乎","c":"无所谓","d":"完全不在意"},{"dim":"F","q":"你笑时：","a":"来互动","b":"看看","c":"没反应","d":"完全无视"},{"dim":"F","q":"你喝茶时：","a":"要尝","b":"好奇","c":"不感兴趣","d":"完全不管"},{"dim":"F","q":"你做饭烫到：","a":"关心","b":"看看","c":"继续等","d":"完全不在意"},{"dim":"F","q":"你睡觉打呼：","a":"来表示不满","b":"会看看","c":"习惯了","d":"完全没反应"},{"dim":"F","q":"你喝水：","a":"也要喝","b":"有时想","c":"不感兴趣","d":"完全不要"},{"dim":"F","q":"打雷时：","a":"来找你","b":"有点怕","c":"自己躲","d":"完全不怕"},{"dim":"F","q":"被批评：","a":"不接受","b":"有点不满","c":"委屈","d":"完全无所谓"},{"dim":"F","q":"你出门：","a":"依依不舍","b":"有点不舍","c":"头也不回","d":"完全不在意"},{"dim":"J","q":"早上叫醒你的方式：","a":"准时定点踩脸","b":"比较准时","c":"想啥时候叫啥时候叫","d":"完全不叫"},{"dim":"J","q":"猫砂盆脏了：","a":"憋着不上或乱拉","b":"会抱怨","c":"无视接着用","d":"完全不在乎"},{"dim":"J","q":"吃饭时间：","a":"到点就催，准时干饭","b":"较准时","c":"饿了就吃，不急","d":"完全看心情"},{"dim":"J","q":"日常活动规律：","a":"相对固定的时间表","b":"大致规律","c":"随时随地想干嘛干嘛","d":"完全无规律"},{"dim":"J","q":"每天固定的吃饭点：","a":"到点准时等","b":"较准时","c":"随时可以吃","d":"完全看心情"},{"dim":"J","q":"猫砂位置换了：","a":"拒绝使用","b":"会抗议","c":"找找就用","d":"完全无所谓"},{"dim":"J","q":"喂食时间表：","a":"严格遵守","b":"较严格","c":"无所谓","d":"完全随意"},{"dim":"J","q":"吃饭地点：","a":"固定","b":"较固定","c":"换着吃","d":"完全随意"},{"dim":"J","q":"早上几点醒：","a":"固定时间","b":"大致固定","c":"自然醒","d":"完全随机"},{"dim":"J","q":"吃完饭习惯：","a":"等下一顿","b":"较规律","c":"继续吃","d":"完全看心情"},{"dim":"J","q":"睡觉前仪式：","a":"固定流程","b":"大致固定","c":"直接睡","d":"完全随意"},{"dim":"J","q":"你回家时间：","a":"算好时间等","b":"大致知道","c":"啥时候都行","d":"完全不在意"},{"dim":"J","q":"晒太阳时间：","a":"固定时段","b":"大致固定","c":"看阳光","d":"完全随意"},{"dim":"J","q":"使用猫砂时间：","a":"固定规律","b":"较规律","c":"想用就用","d":"完全随意"},{"dim":"J","q":"每天必做之事：","a":"严格执行","b":"大致做","c":"看情况","d":"完全不做"},{"dim":"J","q":"叫醒你的方式：","a":"同一时间","b":"大致时间","c":"不固定","d":"完全随意"},{"dim":"J","q":"睡觉位置变化：","a":"拒绝","b":"不太愿意","c":"可以接受","d":"完全接受"},{"dim":"J","q":"犯错后反应时间：","a":"立即补救","b":"较快反应","c":"等等看","d":"完全不管"},{"dim":"J","q":"一天运动时间：","a":"固定时段","b":"较固定","c":"随时","d":"完全随意"},{"dim":"J","q":"生活习惯：","a":"固定","b":"较固定","c":"弹性","d":"完全弹性"},{"dim":"J","q":"吃饭前仪式：","a":"必须做完","b":"大致做完","c":"直接开吃","d":"完全不吃"},{"dim":"J","q":"每天固定检查：","a":"门窗","b":"有时检查","c":"不检查","d":"完全不检查"},{"dim":"J","q":"活动量：","a":"稳定","b":"较稳定","c":"波动","d":"完全波动"},{"dim":"J","q":"睡前活动：","a":"一样","b":"大致一样","c":"不同","d":"完全不同"},{"dim":"J","q":"每天喝水：","a":"固定量","b":"较固定","c":"看渴","d":"完全不喝"},{"dim":"P","q":"睡觉地点：","a":"看心情换地方","b":"偶尔换","c":"固定几个老位置","d":"非常固定"},{"dim":"P","q":"打碎东西后：","a":"迅速逃离现场","b":"看一下","c":"继续干自己的","d":"完全不在意"},{"dim":"P","q":"你在家办公时：","a":"想躺哪躺哪","b":"较随意","c":"必须在你旁边","d":"非常粘人"},{"dim":"P","q":"日常作息：","a":"随性","b":"比较随性","c":"规律","d":"非常规律"},{"dim":"P","q":"睡觉时间：","a":"随时睡","b":"比较随意","c":"到点睡","d":"非常准时"},{"dim":"P","q":"活动范围：","a":"看心情","b":"比较随意","c":"固定区域","d":"非常固定"},{"dim":"P","q":"猫砂种类：","a":"哪个都行","b":"比较随意","c":"只用某种","d":"非常挑剔"},{"dim":"P","q":"无聊时：","a":"到处逛","b":"较活跃","c":"睡觉","d":"非常嗜睡"},{"dim":"P","q":"玩具玩法：","a":"创新","b":"有时创新","c":"老一套","d":"非常固定"},{"dim":"P","q":"喝水的习惯：","a":"随时喝","b":"比较随意","c":"定点喝","d":"非常规律"},{"dim":"P","q":"白天活动：","a":"间歇式","b":"比较间歇","c":"持续性","d":"非常持续"},{"dim":"P","q":"新一天开始：","a":"看状态","b":"有点计划","c":"一样流程","d":"非常固定"},{"dim":"P","q":"探索新地方：","a":"看心情","b":"有时会去","c":"都要检查","d":"非常主动"},{"dim":"P","q":"下午活动：","a":"随机","b":"比较随机","c":"固定","d":"非常固定"},{"dim":"P","q":"抓老鼠（如果有）：","a":"看兴趣","b":"有时抓","c":"职业","d":"完全不做"},{"dim":"P","q":"无聊找事：","a":"创新玩耍","b":"有时创新","c":"睡觉","d":"非常安静"},{"dim":"P","q":"对变化的适应：","a":"看心情","b":"慢慢来","c":"快速接受","d":"非常快"},{"dim":"P","q":"对新事物接受：","a":"看心情","b":"观望","c":"快速接受","d":"非常快"},{"dim":"P","q":"对噪音反应：","a":"有时关注","b":"忽略","c":"关注","d":"非常关注"},{"dim":"P","q":"对移动物体：","a":"看心情","b":"有时追","c":"不一定","d":"完全不追"},{"dim":"P","q":"对陌生人：","a":"看心情","b":"观察","c":"直接接触","d":"非常主动"},{"dim":"P","q":"对时间概念：","a":"有时在意","b":"不强求","c":"准时","d":"非常准时"},{"dim":"P","q":"睡醒后：","a":"看状态","b":"发呆","c":"清醒","d":"非常清醒"},{"dim":"P","q":"出门意愿：","a":"看天气","b":"有时想","c":"随时","d":"非常愿意"},{"dim":"P","q":"对新零食尝试：","a":"马上尝试","b":"观察后试","c":"最后才试","d":"完全不敢"}];
+    var types = {"ENTP":{"n":"辩论达人猫","d":"吵架没输过，沟通能力满分。嘴硬心软特别喜欢和人对线。","f":["能动手绝不动口","狡辩能力满分","得理不饶人","其实心软"],"rarity":"SSS"},"ENTJ":{"n":"喵喵教主","d":"发号施令，全家听令。气场两米八，制定规则并要求执行。","f":["制定家庭规则","气场两米八","必须服从它","leader气质"],"rarity":"SSS"},"INTJ":{"n":"忧郁诗人猫","d":"喜欢蹲在窗边望天，眼神里写着故事。表面高冷内心敏感，是只文艺青年猫。","f":["喜欢安静眺望远方","偶尔会深情望着你","内心戏丰富","需要独处空间"],"rarity":"B"},"INFJ":{"n":"忧郁诗人猫","d":"喜欢蹲在窗边望天，眼神里写着故事。表面高冷内心敏感，是只文艺青年猫。","f":["喜欢安静眺望远方","偶尔会深情望着你","内心戏丰富","需要独处空间"],"rarity":"SS"},"INFP":{"n":"文艺emo猫","d":"偶尔深情，大部分时间在睡觉。内心戏丰富，看起来发呆其实在想重要的事情。","f":["喜欢安静思考猫生","有自己的一套价值观","偶尔会情绪化","其实很敏感"],"rarity":"SS"},"ISTJ":{"n":"体制内猫","d":"极度规律主义猫。吃饭睡觉时间固定，反对一切打破日常的行为。","f":["每天准时等饭","对猫砂盆干净度要求极高","不接受任何计划外的变动","执行力满分"],"rarity":"S"},"ISTP":{"n":"理工技术宅","d":"动手能力极强，所有东西都要拆开研究。擅长操作各种物体，拆家能力满分。","f":["研究一切可操作之物","擅长开门开柜子","破坏力与动手能力并存","实干家"],"rarity":"S"},"ENFP":{"n":"人来疯猫","d":"家里有猫不够，必须有人。爱好社交，爱好折腾，是只热情的社牛猫。","f":["看见人就兴奋","爱好凑热闹","表达欲超强","社交NB症"],"rarity":"S"},"ESFP":{"n":"气氛组组长","d":"家里有它不可能无聊。带动全家节奏，跑酷跳舞拆家全能选手。","f":["精力永远旺盛","走到哪都是焦点","爱好跑酷跳舞","自带BGM"],"rarity":"S"},"ISFJ":{"n":"粘人小棉袄","d":"只认一个主人，寸步不离。你是它的全世界，它是你的小尾巴。","f":["只信任指定的主人","生病时会一直陪身边","记得你的作息时间","温柔又忠诚"],"rarity":"A"},"ESTP":{"n":"社交悍匪猫","d":"浪得飞起，谁都敢蹭。外面是世界才是它的领地，家里只是食堂。","f":["见到陌生人也不怕","随时准备出门浪","社交能力满分","家里只是食堂"],"rarity":"A"},"INTP":{"n":"拆家哲学家","d":"研究一切然后拆掉。好奇心强，破坏力也强，是只爱好思考的熊孩子。","f":["万物皆可拆","边拆边思考","好奇心杀死猫","理论与破坏并存"],"rarity":"A"},"ISFP":{"n":"摆烂艺术家","d":"终极享乐主义。哪里舒服往哪躺，怎么舒服怎么来。及时行乐的代表。","f":["哪里舒服躺哪里","天塌下来也要睡觉","今朝有酒今朝醉","拒绝一切麻烦事"],"rarity":"A"},"ENFJ":{"n":"中央空调猫","d":"对谁都好，但心里最爱的还是你。博爱但有底线，超级会来事。","f":["对所有人和蔼可亲","擅长察言观色","温暖体贴","外热内热"],"rarity":"A"},"ESTJ":{"n":"煤老板猫","d":"收保护费是日常。所有东西都得过它的手（包括你的）。家庭地位一目了然。","f":["收编所有财物","必须掌握家中大小事","执行力强","家庭地位最高"],"rarity":"B"},"ESFJ":{"n":"居委会主任猫","d":"爱管闲事第一名。家里每个人都归它管，操心命但是暖心。","f":["关心所有家庭成员","喜欢维持秩序","爱张罗闲事","温暖又话唠"],"rarity":"B"}};
+    var specialRules = [{"keyword":"猫薄荷","target":"ENTP","bonus":5,"rarity":"SSS"},{"keyword":"犯错","val":"a","target":"ENTJ","bonus":5,"rarity":"SSS"},{"keyword":"吵架","val":"a","target":"ENTP","bonus":5,"rarity":"SSS"},{"keyword":"观察","bonus":3,"rarity":"SS"},{"keyword":"窗边","bonus":3,"rarity":"SS"},{"keyword":"思考","bonus":3,"rarity":"SS"},{"keyword":"准时","bonus":2,"rarity":"S"},{"keyword":"拆家","bonus":2,"rarity":"S"},{"keyword":"社交","bonus":2,"rarity":"S"}];
+    
+    var questionHistory = JSON.parse(localStorage.getItem('catSBTI_v8_history') || '{}');
+    for(var i=0; i<allQuestions.length; i++) {
+      if(!questionHistory[i]) questionHistory[i] = 0;
+    }
+    
+    var selectedQuestions = [];
+    var answers = [];
+    var qElements = [];
+    var usedIndices = [];
+
+    function shuffle(arr) {
+      for (var i = arr.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      return arr;
+    }
+
+    function getSortedIndices() {
+      var indices = [];
+      for(var i=0; i<allQuestions.length; i++) {
+        indices.push({idx:i, count:questionHistory[i]||0});
+      }
+      indices.sort(function(a,b) {
+        if(a.count !== b.count) return a.count - b.count;
+        return Math.random() - 0.5;
+      });
+      return indices;
+    }
+
+    function init() {
+      var sorted = getSortedIndices();
+      usedIndices = sorted.slice(0,15).map(function(x){return x.idx});
+      selectedQuestions = shuffle(usedIndices.map(function(i){return allQuestions[i]}));
+      
+      var container = document.getElementById('question-container');
+      for (var i = 0; i < selectedQuestions.length; i++) {
+        var q = selectedQuestions[i];
+        var div = document.createElement('div');
+        div.className = 'question-card';
+        div.id = 'q' + i;
+        div.innerHTML = '<p class="question-num">第 ' + (i+1) + ' / ' + selectedQuestions.length + ' 题</p>' +
+          '<p class="question-text">' + q.q + '</p>' +
+          '<div class="options">' +
+          '<div class="option-btn" data-i="' + i + '" data-v="a">A. ' + q.a + '</div>' +
+          '<div class="option-btn" data-i="' + i + '" data-v="b">B. ' + q.b + '</div>' +
+          '<div class="option-btn" data-i="' + i + '" data-v="c">C. ' + q.c + '</div>' +
+          '<div class="option-btn" data-i="' + i + '" data-v="d">D. ' + q.d + '</div>' +
+          '</div>';
+        container.appendChild(div);
+        qElements.push(div);
+      }
+      var opts = document.querySelectorAll('.option-btn');
+      for (var j = 0; j < opts.length; j++) {
+        opts[j].addEventListener('click', function() {
+          var idx = parseInt(this.getAttribute('data-i'));
+          var val = this.getAttribute('data-v');
+          answer(idx, val);
+        });
+      }
+    }
+
+    function startTest() {
+      document.getElementById('intro').classList.remove('active');
+      showQ(0);
+    }
+
+    function showQ(index) {
+      for (var i = 0; i < qElements.length; i++) {
+        qElements[i].classList.remove('active');
+      }
+      document.getElementById('q' + index).classList.add('active');
+      var pct = ((index+1) / selectedQuestions.length) * 100;
+      document.querySelector('.progress-bar').style.width = pct + '%';
+    }
+
+    function answer(index, val) {
+      answers[index] = val;
+      var qIdx = usedIndices[index];
+      questionHistory[qIdx] = (questionHistory[qIdx] || 0) + 1;
+      localStorage.setItem('catSBTI_v8_history', JSON.stringify(questionHistory));
+      
+      if (index < selectedQuestions.length - 1) {
+        showQ(index + 1);
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      for (var i = 0; i < qElements.length; i++) {
+        qElements[i].classList.remove('active');
+      }
+      document.querySelector('.progress-bar').style.width = '100%';
+      
+      var scores = {E:0, S:0, T:0, J:0};
+      var counts = {E:0, S:0, T:0, J:0};
+      var bonusPoints = {};
+      for(var t in types) bonusPoints[t] = 0;
+      
+      for (var i = 0; i < selectedQuestions.length; i++) {
+        var q = selectedQuestions[i];
+        var val = answers[i];
+        var score = 0;
+        if (val === 'a') score = 3;
+        else if (val === 'b') score = 2;
+        else if (val === 'c') score = 1;
+        
+        if (q.dim === 'E') { scores.E += score; counts.E++; }
+        else if (q.dim === 'S') { scores.S += score; counts.S++; }
+        else if (q.dim === 'T') { scores.T += score; counts.T++; }
+        else if (q.dim === 'J') { scores.J += score; counts.J++; }
+        
+        // 特殊规则
+        for (var r = 0; r < specialRules.length; r++) {
+          var rule = specialRules[r];
+          if (q.q.includes(rule.keyword) && (!rule.val || val === rule.val)) {
+            if (rule.target && bonusPoints.hasOwnProperty(rule.target)) {
+              bonusPoints[rule.target] += rule.bonus;
+            }
+          }
+        }
+      }
+      
+      var avgE = counts.E > 0 ? scores.E / counts.E : 0;
+      var avgS = counts.S > 0 ? scores.S / counts.S : 0;
+      var avgT = counts.T > 0 ? scores.T / counts.T : 0;
+      var avgJ = counts.J > 0 ? scores.J / counts.J : 0;
+      
+      var E = avgE >= 1.5 ? 'E' : 'I';
+      var S = avgS >= 1.5 ? 'S' : 'N';
+      var T = avgT >= 1.5 ? 'T' : 'F';
+      var J = avgJ >= 1.5 ? 'J' : 'P';
+      
+      var baseType = E + S + T + J;
+      
+      // 特殊规则覆盖
+      var maxBonus = 0;
+      var bonusType = baseType;
+      for (var t in bonusPoints) {
+        if (bonusPoints[t] > maxBonus) {
+          maxBonus = bonusPoints[t];
+          bonusType = t;
+        }
+      }
+      var type = maxBonus >= 3 ? bonusType : baseType;
+      
+      var info = types[type] || {n:'独一无二猫', d:'你的猫是独一无二的！', f:['独特的猫'], rarity:'B'};
+      
+      // 稀缺性标签颜色
+      var rarityClass = 'rarity-' + (info.rarity || 'B');
+      
+      document.getElementById('resultType').textContent = type;
+      document.getElementById('resultName').textContent = info.n;
+      document.getElementById('resultDesc').textContent = info.d;
+      document.getElementById('dimE').textContent = E;
+      document.getElementById('dimS').textContent = S;
+      document.getElementById('dimT').textContent = T;
+      document.getElementById('dimJ').textContent = J;
+      
+      var rarityTag = '<span class="rarity-tag ' + rarityClass + '">' + (info.rarity || 'B') + '级</span>';
+      document.getElementById('rarityTag').innerHTML = rarityTag;
+      
+      var featuresHtml = '<ul class="feature-list">';
+      for (var f = 0; f < info.f.length; f++) {
+        featuresHtml += '<li>' + info.f[f] + '</li>';
+      }
+      featuresHtml += '</ul>';
+      document.getElementById('resultFeatures').innerHTML = featuresHtml;
+      document.getElementById('result').classList.add('active');
+    }
+
+    window.onload = init;
+    </script>
+
+    <div id="question-container"></div>
+
+    <div class="question-card" id="result">
+      <div class="result-card active">
+        <p class="question-num">测试完成</p>
+        <div class="result-type" id="resultType">???</div>
+        <div class="result-name" id="resultName">等待解析</div>
+        <div id="rarityTag"></div>
+        <div class="dimension-result">
+          <div class="dim"><div class="dim-label">社交倾向</div><div class="dim-value" id="dimE">-</div></div>
+          <div class="dim"><div class="dim-label">感知方式</div><div class="dim-value" id="dimS">-</div></div>
+          <div class="dim"><div class="dim-label">决策方式</div><div class="dim-value" id="dimT">-</div></div>
+          <div class="dim"><div class="dim-label">生活节奏</div><div class="dim-value" id="dimJ">-</div></div>
+        </div>
+        <div class="result-desc" id="resultDesc"></div>
+        <div class="result-features" id="resultFeatures"><h4>🐾 特点</h4></div>
+        <div class="btn-group">
+          <button class="btn" onclick="location.reload()">再做一次</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
